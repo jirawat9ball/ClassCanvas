@@ -1,6 +1,6 @@
 [English](README.md) | ภาษาไทย
 
-# ClassCanvas (v1.0.0)
+# ClassCanvas (v1.0.1)
 
 ![ClassCanvas Preview](assets/preview.png)
 
@@ -24,6 +24,8 @@
    - สลับภาษาไทย-อังกฤษได้ทันทีจากแถบเครื่องมือ และจำค่าที่เลือกให้อัตโนมัติ
 
 ## คีย์ลัด
+- `PrintScreen` : จับภาพพื้นที่หน้าจอ (ใช้งานได้แม้พับเก็บไว้ที่ถาดระบบ)
+- `Ctrl + C` (ในหน้าจับภาพพื้นที่) : คัดลอกลง Clipboard ทันทีโดยไม่ต้องบันทึกไฟล์
 - `Ctrl + Shift + D` : เปิด / ปิด โหมดวาดหน้าจอ
 - `Ctrl + Shift + Z` : ย้อนกลับ (Undo)
 - `Ctrl + Shift + Y` : ทำซ้ำ (Redo)
@@ -35,7 +37,15 @@
 
 ## วิธี Build และแพ็กไฟล์แจกจ่าย
 - คอมไพล์โปรแกรม: รัน `build.bat` (จะได้ `bin\Release\ClassCanvas.exe`)
-- สร้างไฟล์ `.zip` แบบพกพา: รัน `package-portable.bat` (จะได้ `dist\ClassCanvas_v1.0.0_Portable.zip`)
+- สร้างไฟล์ `.zip` แบบพกพา: รัน `package-portable.bat` (จะได้ `dist\ClassCanvas_v1.0.1_Portable.zip`)
 - สร้างตัวติดตั้ง (`Setup.exe`): เปิดไฟล์ `installer\ClassCanvas.iss` ด้วยโปรแกรม **Inno Setup** แล้วกด Compile
+
+## ประวัติการอัปเดต (Changelog)
+### v1.0.1 (แพตช์แก้ไข)
+- **ปุ่มไอคอน Copy และคีย์ลัด `Ctrl + C`**: เปลี่ยนปุ่มข้อความ `"Copy"` ในหน้าเลือกพื้นที่จับภาพเป็นปุ่มไอคอน (`AppIconType.Copy`) และรองรับการกด `Ctrl + C` เพื่อคัดลอกภาพลง Clipboard ทันทีโดยไม่ต้องเปิดหน้าต่างบันทึกไฟล์
+- **คีย์ลัด `PrintScreen` ทั่วระบบ**: เพิ่ม Global Keyboard Hook ให้กดปุ่ม `PrintScreen` เพื่อจับภาพพื้นที่ได้ทันที แม้โปรแกรมจะถูกย่อไว้ในถาดระบบ (System Tray)
+- **เปิดอัตโนมัติพร้อม Windows (`--minimized`)**: เพิ่มระบบเปิดโปรแกรมอัตโนมัติพร้อม Windows แบบย่อลงถาดระบบ และเพิ่มเมนูเปิด/ปิดในถาดระบบ (*เปิดอัตโนมัติพร้อม Windows*)
+- **ไอคอนถาดระบบแบบใหม่**: สร้างไอคอนถาดระบบและไอคอนหน้าต่างโปรแกรมแบบกำหนดเองผ่าน `IconFactory.CreateTrayIcon`
+- **ปรับปรุงสคริปต์ Build**: อัปเดต `build.bat` ให้ย้ายไปยังโฟลเดอร์โปรเจกต์อัตโนมัติ และปิด `ClassCanvas.exe` ที่ค้างอยู่ก่อนคอมไพล์
 
 > **หมายเหตุเรื่อง Windows SmartScreen:** หากเปิดไฟล์บนเครื่องอื่นครั้งแรกแล้ว Windows แจ้งเตือน *"Windows protected your PC"* ให้กด **More info** → **Run anyway** (สำหรับการใช้งานสาธารณะ แนะนำให้เซ็นไฟล์ด้วย Code Signing Certificate)

@@ -1,6 +1,6 @@
 English | [ภาษาไทย](README.th.md)
 
-# ClassCanvas (v1.0.0)
+# ClassCanvas (v1.0.1)
 
 ![ClassCanvas Preview](assets/preview.png)
 
@@ -24,6 +24,8 @@ A lightweight Windows teaching & presentation utility that combines **Screenshot
    - Switch between Thai and English anytime from the toolbar; your preference is saved automatically.
 
 ## Shortcuts
+- `PrintScreen` : Capture Region Screenshot (works even when minimized to tray)
+- `Ctrl + C` (in Region Selection) : Copy directly to Clipboard
 - `Ctrl + Shift + D` : Toggle Draw Mode
 - `Ctrl + Shift + Z` : Undo
 - `Ctrl + Shift + Y` : Redo
@@ -35,7 +37,15 @@ A lightweight Windows teaching & presentation utility that combines **Screenshot
 
 ## Build & Package
 - Build executable: run `build.bat` (outputs `bin\Release\ClassCanvas.exe`)
-- Create portable zip: run `package-portable.bat` (outputs `dist\ClassCanvas_v1.0.0_Portable.zip`)
+- Create portable zip: run `package-portable.bat` (outputs `dist\ClassCanvas_v1.0.1_Portable.zip`)
 - Create installer (`Setup.exe`): open `installer\ClassCanvas.iss` with **Inno Setup** and compile.
+
+## Changelog
+### v1.0.1 (Patch)
+- **Copy Icon Button & `Ctrl + C`**: Replaced the text "Copy" button in the region selector action bar with a clean Copy icon button (`AppIconType.Copy`) and added `Ctrl + C` support to copy directly to Clipboard without opening the Save dialog.
+- **Global `PrintScreen` Hotkey**: Added a low-level keyboard hook so pressing `PrintScreen` triggers Region Screenshot even when the app is minimized to the system tray.
+- **Run at Windows Startup (`--minimized`)**: Added automatic startup registration (`HKCU\...\Run`) with a `--minimized` flag and a tray menu toggle (`Run at Windows Startup`), keeping the toolbar hidden in the tray until restored.
+- **Custom Tray & Window Icon**: Added a custom-drawn Windows 11-style tray/window icon via `IconFactory.CreateTrayIcon`.
+- **Build Script Improvements**: Updated `build.bat` to resolve its own directory and automatically close any running `ClassCanvas.exe` instance before compiling.
 
 > **Windows SmartScreen Note:** When running an unsigned `.exe` for the first time, Windows may show *"Windows protected your PC"*. Click **More info** → **Run anyway**. For public distribution, signing the executable with a Code Signing Certificate is recommended.
