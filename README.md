@@ -1,37 +1,39 @@
-[English](README.en.md) | ภาษาไทย
+English | [ภาษาไทย](README.th.md)
 
 # ClassCanvas (v1.0.0)
 
-เครื่องมือช่วยสอนสำหรับ Windows ที่รวม **จับภาพหน้าจอ + วาดบนหน้าจอ + อัด GIF + แสดงปุ่มคีย์บอร์ด** ไว้ในแถบเครื่องมือเดียว
+A lightweight Windows teaching & presentation utility that combines **Screenshot + Screen Annotation + GIF Recorder + Keystroke OSD** in one floating toolbar.
 
-## ฟีเจอร์หลัก
-1. **จับภาพหน้าจอ (Screenshot)**
-   - **จับภาพพื้นที่**: ลากวงพื้นที่ (ปรับขนาด 8 จุด / ย้ายกรอบได้), วาด/ลบบนภาพก่อนบันทึก, คัดลอกลง Clipboard และเลือกโฟลเดอร์บันทึก (`.png` / `.jpg`)
-   - **จับภาพทั้งหน้าจอ**: จับภาพทั้งจอและคัดลอกลง Clipboard พร้อมเลือกที่บันทึกไฟล์
-2. **วาดหน้าจอ (Screen Annotation)**
-   - รองรับ **ปากกาอิสระ (เส้นโค้งสมูต)**, **สี่เหลี่ยม**, **สามเหลี่ยม**, **วงกลม**, **ลูกศร**, และ **ยางลบ (ลบวัตถุทั้งชิ้น)**
-   - เลือกสีจากจานสีแบบกดขยาย พร้อมปรับความหนาเส้น (บาง / กลาง / หนา)
-   - รองรับ **ย้อนกลับ (Undo)**, **ทำซ้ำ (Redo)** และ **ล้างทั้งหมด**
-   - เมื่อปิดโหมดวาด เส้นจะยังคงแสดงบนหน้าจอและสามารถคลิกทะลุไปใช้งานโปรแกรมอื่นได้
-3. **อัดหน้าจอเป็น GIF**
-   - อัดได้ทั้ง **เฉพาะพื้นที่** (มีกรอบเส้นประสีแดงแสดงขอบเขต) และ **ทั้งหน้าจอ**
-   - บันทึกเป็นไฟล์ `.gif` แบบวนลูปอัตโนมัติ พร้อมหน้าต่างเลือกที่บันทึกไฟล์
-4. **แสดงปุ่มที่กดบนหน้าจอ (Keystroke OSD)**
-   - แสดงปุ่มเดี่ยวและคีย์ผสม (เช่น `Ctrl + C`, `Alt + Tab`, `Enter`) ที่แถบด้านล่างหน้าจอ
+## Features
+1. **Screenshot**
+   - **Region Screenshot**: Drag to select an area (resizable with 8 handles and movable), annotate or erase on the capture before saving, automatically copy to Clipboard, and choose where to save (`.png` / `.jpg`).
+   - **Fullscreen Screenshot**: Capture the entire virtual screen, copy to Clipboard, and save to file.
+2. **Screen Annotation**
+   - Supports **Freehand Pen (smooth Bezier curves)**, **Rectangle**, **Triangle**, **Circle**, **Arrow**, and **Object Eraser (deletes whole strokes/shapes)**.
+   - Expandable color palette with custom color picker and 3 brush sizes (Thin / Medium / Thick).
+   - Supports **Undo**, **Redo**, and **Clear All**.
+   - When Draw Mode is turned off, annotations remain visible on screen while mouse clicks pass through to underlying apps.
+3. **GIF Screen Recorder**
+   - Record either a **Selected Region** (with a red dashed recording border) or **Fullscreen**.
+   - Saves looping animated `.gif` files (10 FPS) with a Save File dialog.
+4. **Keystroke On-Screen Display (OSD)**
+   - Displays pressed keys and key combinations (e.g. `Ctrl + C`, `Alt + Tab`, `Enter`) in a floating pill at the bottom of the screen.
+5. **Bilingual UI (`TH` / `EN`)**
+   - Switch between Thai and English anytime from the toolbar; your preference is saved automatically.
 
-## คีย์ลัด
-- `Ctrl + Shift + D` : เปิด / ปิด โหมดวาดหน้าจอ
-- `Ctrl + Shift + Z` : ย้อนกลับ (Undo)
-- `Ctrl + Shift + Y` : ทำซ้ำ (Redo)
-- `Ctrl + Shift + K` : เปิด / ปิด การแสดงปุ่มที่กดบนหน้าจอ
-- `Enter` / `Esc` : ยืนยัน / ยกเลิก ในหน้าจับภาพพื้นที่
+## Shortcuts
+- `Ctrl + Shift + D` : Toggle Draw Mode
+- `Ctrl + Shift + Z` : Undo
+- `Ctrl + Shift + Y` : Redo
+- `Ctrl + Shift + K` : Toggle Keystroke Display
+- `Enter` / `Esc` : Confirm / Cancel during Region Selection
 
-## ความต้องการของระบบ
-- Windows 10 หรือ Windows 11 (รองรับ .NET Framework 4.8 ในตัว)
+## System Requirements
+- Windows 10 or Windows 11 (.NET Framework 4.8 built-in)
 
-## วิธี Build และแพ็กไฟล์แจกจ่าย
-- คอมไพล์โปรแกรม: รัน `build.bat` (จะได้ `bin\Release\ClassCanvas.exe`)
-- สร้างไฟล์ `.zip` แบบพกพา: รัน `package-portable.bat` (จะได้ `dist\ClassCanvas_v1.0.0_Portable.zip`)
-- สร้างตัวติดตั้ง (`Setup.exe`): เปิดไฟล์ `installer\ClassCanvas.iss` ด้วยโปรแกรม **Inno Setup** แล้วกด Compile
+## Build & Package
+- Build executable: run `build.bat` (outputs `bin\Release\ClassCanvas.exe`)
+- Create portable zip: run `package-portable.bat` (outputs `dist\ClassCanvas_v1.0.0_Portable.zip`)
+- Create installer (`Setup.exe`): open `installer\ClassCanvas.iss` with **Inno Setup** and compile.
 
-> **หมายเหตุเรื่อง Windows SmartScreen:** หากเปิดไฟล์บนเครื่องอื่นครั้งแรกแล้ว Windows แจ้งเตือน *"Windows protected your PC"* ให้กด **More info** → **Run anyway** (สำหรับการใช้งานสาธารณะ แนะนำให้เซ็นไฟล์ด้วย Code Signing Certificate)
+> **Windows SmartScreen Note:** When running an unsigned `.exe` for the first time, Windows may show *"Windows protected your PC"*. Click **More info** → **Run anyway**. For public distribution, signing the executable with a Code Signing Certificate is recommended.
