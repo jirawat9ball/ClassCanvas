@@ -14,6 +14,10 @@ namespace TeachTool
         private const int HOTKEY_TOGGLE_KEYS = 3;
         private const int HOTKEY_REDO_DRAW = 4;
 
+        private IntPtr _hotkeyHookId = IntPtr.Zero;
+        private NativeMethods.LowLevelKeyboardProc _hotkeyHookProc;
+        private bool _isCapturingScreenshot;
+
         private string _outputDir;
         private readonly DrawingOverlayForm _drawOverlay;
         private readonly KeyOverlayForm _keyOverlay;
@@ -51,9 +55,11 @@ namespace TeachTool
         private Button _btnMinimize;
         private Button _btnClose;
         private ToolStripMenuItem _trayShowItem;
+        private ToolStripMenuItem _trayStartupItem;
         private ToolStripMenuItem _trayFolderItem;
         private ToolStripMenuItem _trayExitItem;
         private Label _lblStatus;
+        private bool _allowVisible = true;
 
         private bool _draggingForm;
         private Point _dragOffset;
@@ -66,8 +72,10 @@ namespace TeachTool
         private static readonly Color BtnActive = Color.FromArgb(0, 122, 204);
         private static readonly Color BtnDanger = Color.FromArgb(200, 48, 48);
 
-        public ToolbarForm()
+        public ToolbarForm(bool startMinimized = false)
         {
+            _allowVisible = !startMinimized;
+            StartupManager.EnsureDefaultEnabledOnce();
             _outputDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
                 "ClassCanvas");
@@ -93,7 +101,7 @@ namespace TeachTool
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             Location = new Point(wa.Left + (wa.Width - Width) / 2, wa.Top + 12);
 
-            Icon appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
+            Icon appIcon = IconFactory.CreateTrayIcon(32);
             Icon = appIcon;
 
             _toolTip = new ToolTip
@@ -114,10 +122,16 @@ namespace TeachTool
             _trayIcon.DoubleClick += (s, e) => RestoreFromTray();
             var trayMenu = new ContextMenuStrip();
             _trayShowItem = new ToolStripMenuItem(L10n.T("แสดงแถบเครื่องมือ", "Show Toolbar"), null, (s, e) => RestoreFromTray());
+            _trayStartupItem = new ToolStripMenuItem(L10n.T("เปิดอัตโนมัติพร้อม Windows", "Run at Windows Startup"), null, (s, e) => ToggleStartup())
+            {
+                Checked = StartupManager.IsEnabled()
+            };
             _trayFolderItem = new ToolStripMenuItem(L10n.T("เปิดโฟลเดอร์ไฟล์", "Open Output Folder"), null, (s, e) => OpenOutputFolder());
             _trayExitItem = new ToolStripMenuItem(L10n.T("ออก", "Exit"), null, (s, e) => Close());
             trayMenu.Items.Add(_trayShowItem);
+            trayMenu.Items.Add(_trayStartupItem);
             trayMenu.Items.Add(_trayFolderItem);
+            trayMenu.Items.Add(new ToolStripSeparator());
             trayMenu.Items.Add(_trayExitItem);
             _trayIcon.ContextMenuStrip = trayMenu;
 
@@ -142,6 +156,41 @@ namespace TeachTool
             NativeMethods.RegisterHotKey(Handle, HOTKEY_UNDO_DRAW, NativeMethods.MOD_CONTROL | NativeMethods.MOD_SHIFT, (uint)Keys.Z);
             NativeMethods.RegisterHotKey(Handle, HOTKEY_REDO_DRAW, NativeMethods.MOD_CONTROL | NativeMethods.MOD_SHIFT, (uint)Keys.Y);
             NativeMethods.RegisterHotKey(Handle, HOTKEY_TOGGLE_KEYS, NativeMethods.MOD_CONTROL | NativeMethods.MOD_SHIFT, (uint)Keys.K);
+
+            if (_hotkeyHookId == IntPtr.Zero)
+            {
+                _hotkeyHookProc = HotkeyHookCallback;
+                _hotkeyHookId = NativeMethods.SetWindowsHookEx(
+                    NativeMethods.WH_KEYBOARD_LL,
+                    _hotkeyHookProc,
+                    NativeMethods.GetModuleHandle(null),
+                    0);
+            }
+        }
+
+        private IntPtr HotkeyHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            if (nCode >= 0 && (wParam == (IntPtr)NativeMethods.WM_KEYDOWN || wParam == (IntPtr)NativeMethods.WM_SYSKEYDOWN))
+            {
+                var hookStruct = System.Runtime.InteropServices.Marshal.PtrToStructure<NativeMethods.KBDLLHOOKSTRUCT>(lParam);
+                if (hookStruct.vkCode == (uint)Keys.PrintScreen)
+                {
+                    bool ctrl = (NativeMethods.GetAsyncKeyState(0x11) & 0x8000) != 0;
+                    bool shift = (NativeMethods.GetAsyncKeyState(0x10) & 0x8000) != 0;
+                    bool alt = (NativeMethods.GetAsyncKeyState(0x12) & 0x8000) != 0;
+                    bool win = (NativeMethods.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (NativeMethods.GetAsyncKeyState(0x5C) & 0x8000) != 0;
+
+                    if (!ctrl && !shift && !alt && !win)
+                    {
+                        if (!_isCapturingScreenshot && IsHandleCreated && !IsDisposed)
+                        {
+                            BeginInvoke((Action)(() => CaptureScreenshot(false)));
+                        }
+                        return new IntPtr(1);
+                    }
+                }
+            }
+            return NativeMethods.CallNextHookEx(_hotkeyHookId, nCode, wParam, lParam);
         }
 
         protected override void WndProc(ref Message m)
@@ -378,8 +427,8 @@ namespace TeachTool
         private string GetReadyStatusText()
         {
             return L10n.T(
-                "พร้อมใช้งาน (Ctrl+Shift+D วาด | Ctrl+Shift+K โชว์ปุ่ม)",
-                "Ready (Ctrl+Shift+D Draw | Ctrl+Shift+K Show Keys)");
+                "พร้อมใช้งาน (PrintScreen จับภาพ | Ctrl+Shift+D วาด | Ctrl+Shift+K โชว์ปุ่ม)",
+                "Ready (PrintScreen Snap | Ctrl+Shift+D Draw | Ctrl+Shift+K Show Keys)");
         }
 
         private string GetWidthLabel(int idx)
@@ -400,7 +449,7 @@ namespace TeachTool
         {
             _btnLang.Text = L10n.Current == AppLanguage.Thai ? "TH" : "EN";
 
-            _toolTip.SetToolTip(_btnShotRegion, L10n.T("จับภาพพื้นที่ (ปรับกรอบและวาดเพิ่มเติมได้)", "Region Screenshot (resize & annotate)"));
+            _toolTip.SetToolTip(_btnShotRegion, L10n.T("จับภาพพื้นที่ (PrintScreen)", "Region Screenshot (PrintScreen)"));
             _toolTip.SetToolTip(_btnShotFull, L10n.T("จับภาพทั้งหน้าจอ", "Fullscreen Screenshot"));
             _toolTip.SetToolTip(_btnDrawToggle, L10n.T("เปิด/ปิด โหมดวาดหน้าจอ (Ctrl+Shift+D)", "Toggle Draw Mode (Ctrl+Shift+D)"));
             _toolTip.SetToolTip(_btnFreehand, L10n.T("ปากกาอิสระ", "Freehand Pen"));
@@ -426,6 +475,7 @@ namespace TeachTool
 
             _trayIcon.Text = L10n.T("ClassCanvas - เครื่องมือช่วยสอน", "ClassCanvas - Teaching Tool");
             _trayShowItem.Text = L10n.T("แสดงแถบเครื่องมือ", "Show Toolbar");
+            _trayStartupItem.Text = L10n.T("เปิดอัตโนมัติพร้อม Windows", "Run at Windows Startup");
             _trayFolderItem.Text = L10n.T("เปิดโฟลเดอร์ไฟล์", "Open Output Folder");
             _trayExitItem.Text = L10n.T("ออก", "Exit");
             _lblStatus.Text = GetReadyStatusText();
@@ -440,8 +490,11 @@ namespace TeachTool
 
         private void CaptureScreenshot(bool fullScreen)
         {
+            if (_isCapturingScreenshot) return;
+            _isCapturingScreenshot = true;
             Bitmap capturedBmp = null;
             bool wasVisible = Visible;
+            bool copyOnly = false;
 
             try
             {
@@ -474,6 +527,7 @@ namespace TeachTool
                             EnsureToolbarOnTop();
                             return;
                         }
+                        copyOnly = sel.CopyOnly;
                         capturedBmp = new Bitmap(sel.CapturedImage);
                         _drawOverlay.ReplaceItems(sel.GetDrawItems());
                     }
@@ -483,7 +537,18 @@ namespace TeachTool
                     Application.DoEvents();
                 }
 
-                Clipboard.SetImage(capturedBmp);
+                Clipboard.SetDataObject(new Bitmap(capturedBmp), true, 10, 50);
+
+                if (copyOnly)
+                {
+                    string msg = L10n.T("คัดลอกภาพลง Clipboard แล้ว!", "Copied to Clipboard!");
+                    ShowStatus(msg);
+                    if (!_allowVisible)
+                    {
+                        _trayIcon.ShowBalloonTip(1500, "ClassCanvas", msg, ToolTipIcon.Info);
+                    }
+                    return;
+                }
 
                 using (var dlg = new SaveFileDialog())
                 {
@@ -513,6 +578,7 @@ namespace TeachTool
             }
             finally
             {
+                _isCapturingScreenshot = false;
                 if (capturedBmp != null) capturedBmp.Dispose();
                 if (fullScreen && wasVisible && !Visible) Show();
             }
@@ -907,14 +973,36 @@ namespace TeachTool
             }
         }
 
+        protected override void SetVisibleCore(bool value)
+        {
+            if (!_allowVisible)
+            {
+                value = false;
+                if (!IsHandleCreated) CreateHandle();
+            }
+            base.SetVisibleCore(value);
+        }
+
+        private void ToggleStartup()
+        {
+            bool next = !StartupManager.IsEnabled();
+            StartupManager.SetEnabled(next);
+            _trayStartupItem.Checked = StartupManager.IsEnabled();
+            ShowStatus(next
+                ? L10n.T("เปิดใช้งานอัตโนมัติพร้อม Windows แล้ว", "Run at Windows Startup: ON")
+                : L10n.T("ปิดการเปิดอัตโนมัติพร้อม Windows แล้ว", "Run at Windows Startup: OFF"));
+        }
+
         private void HideToTray()
         {
+            _allowVisible = false;
             Hide();
             _trayIcon.ShowBalloonTip(1500, "ClassCanvas", L10n.T("ย่อไว้ที่ถาดระบบแล้ว ดับเบิลคลิกไอคอนเพื่อเปิด", "Minimized to tray. Double-click icon to restore."), ToolTipIcon.Info);
         }
 
         private void RestoreFromTray()
         {
+            _allowVisible = true;
             Show();
             BringToFront();
         }
@@ -927,6 +1015,11 @@ namespace TeachTool
             NativeMethods.UnregisterHotKey(Handle, HOTKEY_UNDO_DRAW);
             NativeMethods.UnregisterHotKey(Handle, HOTKEY_REDO_DRAW);
             NativeMethods.UnregisterHotKey(Handle, HOTKEY_TOGGLE_KEYS);
+            if (_hotkeyHookId != IntPtr.Zero)
+            {
+                NativeMethods.UnhookWindowsHookEx(_hotkeyHookId);
+                _hotkeyHookId = IntPtr.Zero;
+            }
 
             if (_gifRecorder != null)
             {

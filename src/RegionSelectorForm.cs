@@ -64,6 +64,7 @@ namespace TeachTool
 
         public Rectangle SelectedRegion { get; private set; }
         public Bitmap CapturedImage { get; private set; }
+        public bool CopyOnly { get; private set; }
 
         public List<DrawItem> GetDrawItems()
         {
@@ -163,7 +164,13 @@ namespace TeachTool
                 x += 36;
             }
 
-            _btnConfirm = MakeBarIconButton(_allowAnnotate ? AppIconType.Save : AppIconType.GifRegion, confirmText + " (Enter)", x, y, s, h, Color.FromArgb(0, 122, 204), (sd, e) => ConfirmSelection());
+            if (_allowAnnotate)
+            {
+                MakeBarIconButton(AppIconType.Copy, L10n.T("คัดลอกลง Clipboard ทันที (Ctrl+C)", "Copy to Clipboard (Ctrl+C)"), x, y, s, h, Color.FromArgb(22, 163, 74), (sd, e) => ConfirmSelection(true));
+                x += 33;
+            }
+
+            _btnConfirm = MakeBarIconButton(_allowAnnotate ? AppIconType.Save : AppIconType.GifRegion, confirmText + " (Enter)", x, y, s, h, Color.FromArgb(0, 122, 204), (sd, e) => ConfirmSelection(false));
             x += 33;
 
             _btnCancel = MakeBarIconButton(AppIconType.Close, L10n.T("ยกเลิก (ESC)", "Cancel (ESC)"), x, y, s, h, Color.FromArgb(140, 44, 44), (sd, e) => CancelSelection());
@@ -332,9 +339,11 @@ namespace TeachTool
             Invalidate();
         }
 
-        private void ConfirmSelection()
+        private void ConfirmSelection(bool copyOnly = false)
         {
             if (!_hasSelection || _selectedRect.Width < 10 || _selectedRect.Height < 10) return;
+
+            CopyOnly = copyOnly;
 
             Rectangle vs = SystemInformation.VirtualScreen;
             SelectedRegion = new Rectangle(
@@ -355,6 +364,17 @@ namespace TeachTool
                     }
                 }
                 CapturedImage = result;
+                if (copyOnly)
+                {
+                    try
+                    {
+                        Clipboard.SetDataObject(new Bitmap(result), true, 10, 50);
+                    }
+                    catch
+                    {
+                        // ToolbarForm will also retry setting clipboard
+                    }
+                }
             }
 
             DialogResult = DialogResult.OK;
@@ -375,7 +395,11 @@ namespace TeachTool
             }
             else if (e.KeyCode == Keys.Enter && _hasSelection)
             {
-                ConfirmSelection();
+                ConfirmSelection(false);
+            }
+            else if (_allowAnnotate && e.Control && e.KeyCode == Keys.C && _hasSelection)
+            {
+                ConfirmSelection(true);
             }
             else if (_allowAnnotate && e.Control && e.KeyCode == Keys.Z)
             {

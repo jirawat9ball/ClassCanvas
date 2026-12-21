@@ -1,5 +1,7 @@
 @echo off
 setlocal
+cd /d "%~dp0"
+taskkill /F /IM ClassCanvas.exe >nul 2>&1
 set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 set WPF=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF
 
@@ -29,6 +31,8 @@ if not exist bin\Release mkdir bin\Release
 
 if %ERRORLEVEL% neq 0 (
     echo Build failed!
+    pause
     exit /b %ERRORLEVEL%
 )
 echo Build succeeded: bin\Release\ClassCanvas.exe
+pause

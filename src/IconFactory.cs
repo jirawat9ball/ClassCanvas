@@ -9,6 +9,7 @@ namespace TeachTool
         RegionShot,
         FullShot,
         SelectBox,
+        Copy,
         Save,
         DrawToggle,
         Freehand,
@@ -196,6 +197,12 @@ namespace TeachTool
                             g.DrawLine(pen, 5, 5, 15, 15);
                             g.DrawLine(pen, 15, 5, 5, 15);
                             break;
+
+                        case AppIconType.Copy:
+                            g.DrawRectangle(pen, 6, 6, 10, 11);
+                            g.DrawLine(pen, 4, 13, 4, 3);
+                            g.DrawLine(pen, 4, 3, 13, 3);
+                            break;
                     }
                 }
             }
@@ -218,6 +225,50 @@ namespace TeachTool
                 }
             }
             return bmp;
+        }
+
+        public static Icon CreateTrayIcon(int size = 32)
+        {
+            using (var bmp = new Bitmap(size, size))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+
+                int pad = Math.Max(1, (int)(size * 0.06f));
+                int w = size - pad * 2;
+                int r = Math.Max(4, (int)(size * 0.25f));
+                using (var path = new GraphicsPath())
+                {
+                    path.AddArc(pad, pad, r, r, 180, 90);
+                    path.AddArc(pad + w - r, pad, r, r, 270, 90);
+                    path.AddArc(pad + w - r, pad + w - r, r, r, 0, 90);
+                    path.AddArc(pad, pad + w - r, r, r, 90, 90);
+                    path.CloseFigure();
+
+                    using (var bg = new SolidBrush(Color.FromArgb(0, 120, 212)))
+                    {
+                        g.FillPath(bg, path);
+                    }
+                }
+
+                // Bold white C-curve + yellow pen tip accent (Windows 11 Tray style)
+                using (var cPen = new Pen(Color.White, Math.Max(2.2f, size * 0.14f)))
+                {
+                    cPen.StartCap = LineCap.Round;
+                    cPen.EndCap = LineCap.Round;
+                    float m = size * 0.26f;
+                    g.DrawArc(cPen, m, m, size - m * 2, size - m * 2, 42, 276);
+                }
+
+                float dot = Math.Max(3f, size * 0.18f);
+                using (var dotBrush = new SolidBrush(Color.FromArgb(255, 220, 60)))
+                {
+                    g.FillEllipse(dotBrush, size * 0.66f, size * 0.20f, dot, dot);
+                }
+
+                return Icon.FromHandle(bmp.GetHicon());
+            }
         }
     }
 }
