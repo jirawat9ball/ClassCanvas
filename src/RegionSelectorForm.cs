@@ -118,19 +118,19 @@ namespace TeachTool
 
             if (_allowAnnotate)
             {
-                _btnSelectMode = MakeBarIconButton(AppIconType.SelectBox, "ปรับกรอบ (ย้าย/ย่อขยาย)", x, y, s, h, Color.FromArgb(0, 122, 204), (sd, e) => SetDrawMode(false));
+                _btnSelectMode = MakeBarIconButton(AppIconType.SelectBox, L10n.T("ปรับกรอบ (ย้าย/ย่อขยาย)", "Adjust Box (Move / Resize)"), x, y, s, h, Color.FromArgb(0, 122, 204), (sd, e) => SetDrawMode(false));
                 x += 33;
-                _btnFreehand = MakeBarIconButton(AppIconType.Freehand, "ปากกาอิสระ", x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Freehand));
+                _btnFreehand = MakeBarIconButton(AppIconType.Freehand, L10n.T("ปากกาอิสระ", "Freehand Pen"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Freehand));
                 x += 33;
-                _btnRect = MakeBarIconButton(AppIconType.Rectangle, "สี่เหลี่ยม", x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Rectangle));
+                _btnRect = MakeBarIconButton(AppIconType.Rectangle, L10n.T("สี่เหลี่ยม", "Rectangle"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Rectangle));
                 x += 33;
-                _btnTriangle = MakeBarIconButton(AppIconType.Triangle, "สามเหลี่ยม", x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Triangle));
+                _btnTriangle = MakeBarIconButton(AppIconType.Triangle, L10n.T("สามเหลี่ยม", "Triangle"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Triangle));
                 x += 33;
-                _btnCircle = MakeBarIconButton(AppIconType.Circle, "วงกลม", x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Circle));
+                _btnCircle = MakeBarIconButton(AppIconType.Circle, L10n.T("วงกลม", "Circle"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Circle));
                 x += 33;
-                _btnArrow = MakeBarIconButton(AppIconType.Arrow, "ลูกศร", x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Arrow));
+                _btnArrow = MakeBarIconButton(AppIconType.Arrow, L10n.T("ลูกศร", "Arrow"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Arrow));
                 x += 33;
-                _btnEraser = MakeBarIconButton(AppIconType.Eraser, "ยางลบ (ลบทั้งวัตถุ)", x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Eraser));
+                _btnEraser = MakeBarIconButton(AppIconType.Eraser, L10n.T("ยางลบ (ลบทั้งวัตถุ)", "Eraser (Delete object)"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Eraser));
                 x += 35;
 
                 _btnColor = new Button
@@ -148,20 +148,20 @@ namespace TeachTool
                 _btnColor.FlatAppearance.BorderSize = 2;
                 _btnColor.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 230);
                 _btnColor.Click += (sd, e) => ShowColorPopup();
-                _toolTip.SetToolTip(_btnColor, "เลือกสีปากกา");
+                _toolTip.SetToolTip(_btnColor, L10n.T("เลือกสีปากกา", "Choose Color"));
                 _actionBar.Controls.Add(_btnColor);
                 x += 34;
 
-                MakeBarIconButton(AppIconType.Undo, "ย้อนกลับ (Ctrl+Z)", x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => UndoDraw());
+                MakeBarIconButton(AppIconType.Undo, L10n.T("ย้อนกลับ (Ctrl+Z)", "Undo (Ctrl+Z)"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => UndoDraw());
                 x += 33;
-                MakeBarIconButton(AppIconType.Redo, "ทำซ้ำ (Ctrl+Y)", x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => RedoDraw());
+                MakeBarIconButton(AppIconType.Redo, L10n.T("ทำซ้ำ (Ctrl+Y)", "Redo (Ctrl+Y)"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => RedoDraw());
                 x += 36;
             }
 
             _btnConfirm = MakeBarIconButton(_allowAnnotate ? AppIconType.Save : AppIconType.GifRegion, confirmText + " (Enter)", x, y, s, h, Color.FromArgb(0, 122, 204), (sd, e) => ConfirmSelection());
             x += 33;
 
-            _btnCancel = MakeBarIconButton(AppIconType.Close, "ยกเลิก (ESC)", x, y, s, h, Color.FromArgb(140, 44, 44), (sd, e) => CancelSelection());
+            _btnCancel = MakeBarIconButton(AppIconType.Close, L10n.T("ยกเลิก (ESC)", "Cancel (ESC)"), x, y, s, h, Color.FromArgb(140, 44, 44), (sd, e) => CancelSelection());
             x += 36;
 
             _actionBar.Width = x;
@@ -236,7 +236,7 @@ namespace TeachTool
 
             var btnMore = new Button
             {
-                Text = "สีอื่นๆ...",
+                Text = L10n.T("สีอื่นๆ...", "More colors..."),
                 Location = new Point(8, 66),
                 Size = new Size(146, 25),
                 BackColor = Color.FromArgb(48, 52, 64),
@@ -797,7 +797,9 @@ namespace TeachTool
             }
             else
             {
-                string hint = "ลากเมาส์เพื่อวงพื้นที่ที่ต้องการ (ปรับขนาด/ย้าย หรือวาดเพิ่มเติมได้ แล้วกด 'บันทึกภาพ' | ESC ยกเลิก)";
+                string hint = L10n.T(
+                    "ลากเมาส์เพื่อวงพื้นที่ที่ต้องการ (ปรับขนาด/ย้าย หรือวาดเพิ่มเติมได้ แล้วกด 'บันทึกภาพ' | ESC ยกเลิก)",
+                    "Drag to select a region (resize/move or annotate, then click Save | ESC to cancel)");
                 using (var font = new Font("Segoe UI", 12f, FontStyle.Bold))
                 using (var bg = new SolidBrush(Color.FromArgb(190, 20, 22, 28)))
                 using (var fg = new SolidBrush(Color.White))

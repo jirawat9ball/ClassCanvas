@@ -45,6 +45,7 @@
   <ItemGroup>
     <Compile Include="src\Program.cs" />
     <Compile Include="src\AssemblyInfo.cs" />
+    <Compile Include="src\Localization.cs" />
     <Compile Include="src\NativeMethods.cs" />
     <Compile Include="src\IconFactory.cs" />
     <Compile Include="src\GifRecorder.cs" />

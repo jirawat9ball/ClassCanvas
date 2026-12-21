@@ -27,6 +27,8 @@ namespace TeachTool
         private RecordingBorderForm _recBorder;
         private DateTime _recStartTime;
 
+        private Button _btnShotRegion;
+        private Button _btnShotFull;
         private Button _btnDrawToggle;
         private Button _btnFreehand;
         private Button _btnRect;
@@ -36,9 +38,20 @@ namespace TeachTool
         private Button _btnEraser;
         private Button _btnColorSwatch;
         private Button _btnWidth;
+        private Button _btnUndo;
+        private Button _btnRedo;
+        private Button _btnClear;
         private Button _btnGifRegion;
         private Button _btnGifFull;
         private Button _btnKeyToggle;
+        private Button _btnFolder;
+        private Button _btnHelp;
+        private Button _btnLang;
+        private Button _btnMinimize;
+        private Button _btnClose;
+        private ToolStripMenuItem _trayShowItem;
+        private ToolStripMenuItem _trayFolderItem;
+        private ToolStripMenuItem _trayExitItem;
         private Label _lblStatus;
 
         private bool _draggingForm;
@@ -94,14 +107,17 @@ namespace TeachTool
             _trayIcon = new NotifyIcon
             {
                 Icon = appIcon,
-                Text = "ClassCanvas - เครื่องมือช่วยสอน",
+                Text = L10n.T("ClassCanvas - เครื่องมือช่วยสอน", "ClassCanvas - Teaching Tool"),
                 Visible = true
             };
             _trayIcon.DoubleClick += (s, e) => RestoreFromTray();
             var trayMenu = new ContextMenuStrip();
-            trayMenu.Items.Add("แสดงแถบเครื่องมือ", null, (s, e) => RestoreFromTray());
-            trayMenu.Items.Add("เปิดโฟลเดอร์ไฟล์", null, (s, e) => OpenOutputFolder());
-            trayMenu.Items.Add("ออก", null, (s, e) => Close());
+            _trayShowItem = new ToolStripMenuItem(L10n.T("แสดงแถบเครื่องมือ", "Show Toolbar"), null, (s, e) => RestoreFromTray());
+            _trayFolderItem = new ToolStripMenuItem(L10n.T("เปิดโฟลเดอร์ไฟล์", "Open Output Folder"), null, (s, e) => OpenOutputFolder());
+            _trayExitItem = new ToolStripMenuItem(L10n.T("ออก", "Exit"), null, (s, e) => Close());
+            trayMenu.Items.Add(_trayShowItem);
+            trayMenu.Items.Add(_trayFolderItem);
+            trayMenu.Items.Add(_trayExitItem);
             _trayIcon.ContextMenuStrip = trayMenu;
 
             _gifTimer = new Timer { Interval = 250 };
@@ -111,9 +127,10 @@ namespace TeachTool
             _statusTimer.Tick += (s, e) =>
             {
                 _statusTimer.Stop();
-                _lblStatus.Text = "พร้อมใช้งาน (Ctrl+Shift+D วาด | Ctrl+Shift+K โชว์ปุ่ม)";
+                _lblStatus.Text = GetReadyStatusText();
             };
 
+            ApplyLanguage();
             UpdateShapeButtons();
         }
 
@@ -169,27 +186,27 @@ namespace TeachTool
             x += 20;
 
             // 1. Screenshot
-            MakeIconButton(AppIconType.RegionShot, "จับภาพพื้นที่ (ปรับกรอบและวาดเพิ่มเติมได้)", x, y, s, (sd, e) => CaptureScreenshot(false));
+            _btnShotRegion = MakeIconButton(AppIconType.RegionShot, "", x, y, s, (sd, e) => CaptureScreenshot(false));
             x += 37;
-            MakeIconButton(AppIconType.FullShot, "จับภาพทั้งหน้าจอ", x, y, s, (sd, e) => CaptureScreenshot(true));
+            _btnShotFull = MakeIconButton(AppIconType.FullShot, "", x, y, s, (sd, e) => CaptureScreenshot(true));
             x += 41;
             AddSep(mainPanel, x, y, h);
             x += 7;
 
             // 2. Drawing
-            _btnDrawToggle = MakeIconButton(AppIconType.DrawToggle, "เปิด/ปิด โหมดวาดหน้าจอ (Ctrl+Shift+D)", x, y, s, (sd, e) => ToggleDrawMode());
+            _btnDrawToggle = MakeIconButton(AppIconType.DrawToggle, "", x, y, s, (sd, e) => ToggleDrawMode());
             x += 37;
-            _btnFreehand = MakeIconButton(AppIconType.Freehand, "ปากกาอิสระ", x, y, s, (sd, e) => SelectShape(DrawShapeType.Freehand));
+            _btnFreehand = MakeIconButton(AppIconType.Freehand, "", x, y, s, (sd, e) => SelectShape(DrawShapeType.Freehand));
             x += 37;
-            _btnRect = MakeIconButton(AppIconType.Rectangle, "สี่เหลี่ยม", x, y, s, (sd, e) => SelectShape(DrawShapeType.Rectangle));
+            _btnRect = MakeIconButton(AppIconType.Rectangle, "", x, y, s, (sd, e) => SelectShape(DrawShapeType.Rectangle));
             x += 37;
-            _btnTriangle = MakeIconButton(AppIconType.Triangle, "สามเหลี่ยม", x, y, s, (sd, e) => SelectShape(DrawShapeType.Triangle));
+            _btnTriangle = MakeIconButton(AppIconType.Triangle, "", x, y, s, (sd, e) => SelectShape(DrawShapeType.Triangle));
             x += 37;
-            _btnCircle = MakeIconButton(AppIconType.Circle, "วงกลม", x, y, s, (sd, e) => SelectShape(DrawShapeType.Circle));
+            _btnCircle = MakeIconButton(AppIconType.Circle, "", x, y, s, (sd, e) => SelectShape(DrawShapeType.Circle));
             x += 37;
-            _btnArrow = MakeIconButton(AppIconType.Arrow, "ลูกศร", x, y, s, (sd, e) => SelectShape(DrawShapeType.Arrow));
+            _btnArrow = MakeIconButton(AppIconType.Arrow, "", x, y, s, (sd, e) => SelectShape(DrawShapeType.Arrow));
             x += 37;
-            _btnEraser = MakeIconButton(AppIconType.Eraser, "ยางลบ (ลบทั้งวัตถุ)", x, y, s, (sd, e) => SelectShape(DrawShapeType.Eraser));
+            _btnEraser = MakeIconButton(AppIconType.Eraser, "", x, y, s, (sd, e) => SelectShape(DrawShapeType.Eraser));
             x += 39;
 
             // Compact Color Swatch (expands popup palette on click)
@@ -208,7 +225,6 @@ namespace TeachTool
             _btnColorSwatch.FlatAppearance.BorderSize = 2;
             _btnColorSwatch.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 230);
             _btnColorSwatch.Click += (sd, e) => ShowColorPopup();
-            _toolTip.SetToolTip(_btnColorSwatch, "เลือกสีปากกา (กดเพื่อเปิดจานสี)");
             mainPanel.Controls.Add(_btnColorSwatch);
             x += 38;
 
@@ -227,39 +243,40 @@ namespace TeachTool
             _btnWidth.FlatAppearance.BorderColor = Color.FromArgb(72, 78, 94);
             _btnWidth.Click += (sd, e) => CycleWidth();
             mainPanel.Controls.Add(_btnWidth);
-            _toolTip.SetToolTip(_btnWidth, "ความหนาเส้น: " + _widthLabels[_widthIndex] + " (กดเพื่อเปลี่ยน)");
             x += 37;
-            var btnUndo = MakeIconButton(AppIconType.Undo, "ย้อนกลับ (Ctrl+Shift+Z)", x, y, s, (sd, e) => _drawOverlay.Undo());
+            _btnUndo = MakeIconButton(AppIconType.Undo, "", x, y, s, (sd, e) => _drawOverlay.Undo());
             x += 37;
-            var btnRedo = MakeIconButton(AppIconType.Redo, "ทำซ้ำ (Ctrl+Shift+Y)", x, y, s, (sd, e) => _drawOverlay.Redo());
+            _btnRedo = MakeIconButton(AppIconType.Redo, "", x, y, s, (sd, e) => _drawOverlay.Redo());
             x += 37;
-            MakeIconButton(AppIconType.Clear, "ล้างเส้นทั้งหมด", x, y, s, (sd, e) => _drawOverlay.ClearAll());
+            _btnClear = MakeIconButton(AppIconType.Clear, "", x, y, s, (sd, e) => _drawOverlay.ClearAll());
             x += 41;
             AddSep(mainPanel, x, y, h);
             x += 7;
 
             // 3. GIF Recorder
-            _btnGifRegion = MakeIconButton(AppIconType.GifRegion, "อัด GIF เฉพาะพื้นที่", x, y, 42, (sd, e) => ToggleGifRecording(false));
+            _btnGifRegion = MakeIconButton(AppIconType.GifRegion, "", x, y, 42, (sd, e) => ToggleGifRecording(false));
             _gifIdleIcon = _btnGifRegion.Image;
             x += 45;
-            _btnGifFull = MakeIconButton(AppIconType.GifFull, "อัด GIF ทั้งหน้าจอ", x, y, s, (sd, e) => ToggleGifRecording(true));
+            _btnGifFull = MakeIconButton(AppIconType.GifFull, "", x, y, s, (sd, e) => ToggleGifRecording(true));
             x += 41;
             AddSep(mainPanel, x, y, h);
             x += 7;
 
             // 4. Key OSD
-            _btnKeyToggle = MakeIconButton(AppIconType.KeyOsd, "เปิด/ปิด แสดงปุ่มที่กดบนหน้าจอ (Ctrl+Shift+K)", x, y, s, (sd, e) => ToggleKeyOverlay());
+            _btnKeyToggle = MakeIconButton(AppIconType.KeyOsd, "", x, y, s, (sd, e) => ToggleKeyOverlay());
             x += 41;
 
-            // Utility: Folder, Help, Minimize, Close
-            MakeIconButton(AppIconType.Folder, "เปิดโฟลเดอร์ที่บันทึก", x, y, s, (sd, e) => OpenOutputFolder());
+            // Utility: Folder, Help, Language, Minimize, Close
+            _btnFolder = MakeIconButton(AppIconType.Folder, "", x, y, s, (sd, e) => OpenOutputFolder());
             x += 37;
-            MakeIconButton(AppIconType.Help, "คู่มือการใช้งานและคำอธิบายปุ่ม", x, y, s, (sd, e) => ShowHelpDialog());
+            _btnHelp = MakeIconButton(AppIconType.Help, "", x, y, s, (sd, e) => ShowHelpDialog());
             x += 37;
-            MakeIconButton(AppIconType.Minimize, "ย่อลงถาดระบบ", x, y, s, (sd, e) => HideToTray());
+            _btnLang = MakeButton("TH", x, y, s, h, (sd, e) => ToggleLanguage());
             x += 37;
-            var btnClose = MakeIconButton(AppIconType.Close, "ปิดโปรแกรม", x, y, s, (sd, e) => Close());
-            btnClose.BackColor = Color.FromArgb(140, 40, 40);
+            _btnMinimize = MakeIconButton(AppIconType.Minimize, "", x, y, s, (sd, e) => HideToTray());
+            x += 37;
+            _btnClose = MakeIconButton(AppIconType.Close, "", x, y, s, (sd, e) => Close());
+            _btnClose.BackColor = Color.FromArgb(140, 40, 40);
             x += 42;
 
             Width = Math.Max(x + 6, 740);
@@ -355,6 +372,61 @@ namespace TeachTool
             _draggingForm = false;
         }
 
+        private string GetReadyStatusText()
+        {
+            return L10n.T(
+                "พร้อมใช้งาน (Ctrl+Shift+D วาด | Ctrl+Shift+K โชว์ปุ่ม)",
+                "Ready (Ctrl+Shift+D Draw | Ctrl+Shift+K Show Keys)");
+        }
+
+        private string GetWidthLabel(int idx)
+        {
+            string[] th = { "บาง", "กลาง", "หนา" };
+            string[] en = { "Thin", "Medium", "Thick" };
+            return L10n.Current == AppLanguage.Thai ? th[idx] : en[idx];
+        }
+
+        private void ToggleLanguage()
+        {
+            L10n.Toggle();
+            ApplyLanguage();
+            ShowStatus(L10n.T("เปลี่ยนภาษาเป็น: ภาษาไทย", "Language switched to: English"));
+        }
+
+        private void ApplyLanguage()
+        {
+            _btnLang.Text = L10n.Current == AppLanguage.Thai ? "TH" : "EN";
+
+            _toolTip.SetToolTip(_btnShotRegion, L10n.T("จับภาพพื้นที่ (ปรับกรอบและวาดเพิ่มเติมได้)", "Region Screenshot (resize & annotate)"));
+            _toolTip.SetToolTip(_btnShotFull, L10n.T("จับภาพทั้งหน้าจอ", "Fullscreen Screenshot"));
+            _toolTip.SetToolTip(_btnDrawToggle, L10n.T("เปิด/ปิด โหมดวาดหน้าจอ (Ctrl+Shift+D)", "Toggle Draw Mode (Ctrl+Shift+D)"));
+            _toolTip.SetToolTip(_btnFreehand, L10n.T("ปากกาอิสระ", "Freehand Pen"));
+            _toolTip.SetToolTip(_btnRect, L10n.T("สี่เหลี่ยม", "Rectangle"));
+            _toolTip.SetToolTip(_btnTriangle, L10n.T("สามเหลี่ยม", "Triangle"));
+            _toolTip.SetToolTip(_btnCircle, L10n.T("วงกลม", "Circle"));
+            _toolTip.SetToolTip(_btnArrow, L10n.T("ลูกศร", "Arrow"));
+            _toolTip.SetToolTip(_btnEraser, L10n.T("ยางลบ (ลบทั้งวัตถุ)", "Eraser (Delete object)"));
+            _toolTip.SetToolTip(_btnColorSwatch, L10n.T("เลือกสีปากกา (กดเพื่อเปิดจานสี)", "Brush Color (click to expand)"));
+            _toolTip.SetToolTip(_btnWidth, L10n.T("ความหนาเส้น: ", "Brush Size: ") + GetWidthLabel(_widthIndex));
+            _toolTip.SetToolTip(_btnUndo, L10n.T("ย้อนกลับ (Ctrl+Shift+Z)", "Undo (Ctrl+Shift+Z)"));
+            _toolTip.SetToolTip(_btnRedo, L10n.T("ทำซ้ำ (Ctrl+Shift+Y)", "Redo (Ctrl+Shift+Y)"));
+            _toolTip.SetToolTip(_btnClear, L10n.T("ล้างเส้นทั้งหมด", "Clear All"));
+            _toolTip.SetToolTip(_btnGifRegion, L10n.T("อัด GIF เฉพาะพื้นที่", "Record Region GIF"));
+            _toolTip.SetToolTip(_btnGifFull, L10n.T("อัด GIF ทั้งหน้าจอ", "Record Fullscreen GIF"));
+            _toolTip.SetToolTip(_btnKeyToggle, L10n.T("เปิด/ปิด แสดงปุ่มที่กดบนหน้าจอ (Ctrl+Shift+K)", "Toggle Keystroke Display (Ctrl+Shift+K)"));
+            _toolTip.SetToolTip(_btnFolder, L10n.T("เปิดโฟลเดอร์ที่บันทึก", "Open Output Folder"));
+            _toolTip.SetToolTip(_btnHelp, L10n.T("คู่มือการใช้งานและคำอธิบายปุ่ม", "User Guide & Shortcuts"));
+            _toolTip.SetToolTip(_btnLang, L10n.T("สลับภาษา (ไทย / English)", "Switch Language (Thai / English)"));
+            _toolTip.SetToolTip(_btnMinimize, L10n.T("ย่อลงถาดระบบ", "Minimize to Tray"));
+            _toolTip.SetToolTip(_btnClose, L10n.T("ปิดโปรแกรม", "Exit"));
+
+            _trayIcon.Text = L10n.T("ClassCanvas - เครื่องมือช่วยสอน", "ClassCanvas - Teaching Tool");
+            _trayShowItem.Text = L10n.T("แสดงแถบเครื่องมือ", "Show Toolbar");
+            _trayFolderItem.Text = L10n.T("เปิดโฟลเดอร์ไฟล์", "Open Output Folder");
+            _trayExitItem.Text = L10n.T("ออก", "Exit");
+            _lblStatus.Text = GetReadyStatusText();
+        }
+
         private void ShowStatus(string message)
         {
             _lblStatus.Text = message;
@@ -389,7 +461,7 @@ namespace TeachTool
                     _drawOverlay.Hide();
                     Application.DoEvents();
                     var existingItems = _drawOverlay.CloneItems();
-                    using (var sel = new RegionSelectorForm("บันทึกภาพ", true, existingItems))
+                    using (var sel = new RegionSelectorForm(L10n.T("บันทึกภาพ", "Save"), true, existingItems))
                     {
                         if (sel.ShowDialog() != DialogResult.OK || sel.CapturedImage == null)
                         {
@@ -411,7 +483,7 @@ namespace TeachTool
 
                 using (var dlg = new SaveFileDialog())
                 {
-                    dlg.Title = "บันทึกภาพหน้าจอ";
+                    dlg.Title = L10n.T("บันทึกภาพหน้าจอ", "Save Screenshot");
                     dlg.Filter = "PNG Image (*.png)|*.png|JPEG Image (*.jpg)|*.jpg";
                     dlg.InitialDirectory = _outputDir;
                     dlg.FileName = string.Format("Screenshot_{0:yyyyMMdd_HHmmss}.png", DateTime.Now);
@@ -423,17 +495,17 @@ namespace TeachTool
                             ? System.Drawing.Imaging.ImageFormat.Jpeg
                             : System.Drawing.Imaging.ImageFormat.Png;
                         capturedBmp.Save(dlg.FileName, fmt);
-                        ShowStatus("บันทึกภาพแล้ว + คัดลอกลง Clipboard: " + Path.GetFileName(dlg.FileName));
+                        ShowStatus(L10n.T("บันทึกภาพแล้ว + คัดลอกลง Clipboard: ", "Saved + Copied to Clipboard: ") + Path.GetFileName(dlg.FileName));
                     }
                     else
                     {
-                        ShowStatus("คัดลอกภาพลง Clipboard แล้ว (ไม่ได้บันทึกไฟล์)");
+                        ShowStatus(L10n.T("คัดลอกภาพลง Clipboard แล้ว (ไม่ได้บันทึกไฟล์)", "Copied to Clipboard (file not saved)"));
                     }
                 }
             }
             catch (Exception ex)
             {
-                ShowStatus("เกิดข้อผิดพลาดในการจับภาพ: " + ex.Message);
+                ShowStatus(L10n.T("เกิดข้อผิดพลาดในการจับภาพ: ", "Screenshot error: ") + ex.Message);
             }
             finally
             {
@@ -448,7 +520,9 @@ namespace TeachTool
             _drawOverlay.SetInteractive(next);
             _btnDrawToggle.BackColor = next ? BtnActive : BtnNormal;
             EnsureToolbarOnTop();
-            ShowStatus(next ? "โหมดวาดหน้าจอ: เปิด (วาดได้ทันที)" : "โหมดวาดหน้าจอ: ปิด (คลิกทะลุได้)");
+            ShowStatus(next
+                ? L10n.T("โหมดวาดหน้าจอ: เปิด (วาดได้ทันที)", "Draw Mode: ON")
+                : L10n.T("โหมดวาดหน้าจอ: ปิด (คลิกทะลุได้)", "Draw Mode: OFF (Click-through)"));
         }
 
         private void EnsureToolbarOnTop()
@@ -538,7 +612,7 @@ namespace TeachTool
 
             var btnMore = new Button
             {
-                Text = "สีอื่นๆ...",
+                Text = L10n.T("สีอื่นๆ...", "More colors..."),
                 Location = new Point(8, 66),
                 Size = new Size(146, 25),
                 BackColor = BtnNormal,
@@ -581,8 +655,8 @@ namespace TeachTool
             _drawOverlay.CurrentWidth = _widths[_widthIndex];
             if (_btnWidth.Image != null) _btnWidth.Image.Dispose();
             _btnWidth.Image = IconFactory.CreateBrushSizeIcon(_widthIndex, Color.White, 20);
-            _toolTip.SetToolTip(_btnWidth, "ความหนาเส้น: " + _widthLabels[_widthIndex] + " (กดเพื่อเปลี่ยน)");
-            ShowStatus("ความหนาเส้น: " + _widthLabels[_widthIndex]);
+            _toolTip.SetToolTip(_btnWidth, L10n.T("ความหนาเส้น: ", "Brush Size: ") + GetWidthLabel(_widthIndex));
+            ShowStatus(L10n.T("ความหนาเส้น: ", "Brush Size: ") + GetWidthLabel(_widthIndex));
         }
 
         private static Color GetContrastColor(Color c)
@@ -608,7 +682,7 @@ namespace TeachTool
             {
                 Hide();
                 Application.DoEvents();
-                using (var sel = new RegionSelectorForm("เริ่มอัด GIF"))
+                using (var sel = new RegionSelectorForm(L10n.T("เริ่มอัด GIF", "Start GIF")))
                 {
                     if (sel.ShowDialog() != DialogResult.OK)
                     {
@@ -633,7 +707,7 @@ namespace TeachTool
             _btnGifRegion.Image = null;
             _btnGifRegion.Text = "00:00";
             _btnGifFull.Enabled = false;
-            ShowStatus("กำลังอัด GIF... กดปุ่ม 'หยุด' เมื่อเสร็จสิ้น");
+            ShowStatus(L10n.T("กำลังอัด GIF... กดปุ่มแดงเพื่อหยุด", "Recording GIF... Click red button to stop"));
         }
 
         private void GifTimer_Tick(object sender, EventArgs e)
@@ -650,7 +724,7 @@ namespace TeachTool
             _gifTimer.Stop();
             _btnGifRegion.Enabled = false;
             _btnGifRegion.Text = "...";
-            ShowStatus("กำลังแปลงและบันทึกไฟล์ GIF กรุณารอสักครู่...");
+            ShowStatus(L10n.T("กำลังแปลงและบันทึกไฟล์ GIF กรุณารอสักครู่...", "Encoding & saving GIF..."));
 
             if (_recBorder != null)
             {
@@ -666,7 +740,7 @@ namespace TeachTool
             string savePath = null;
             using (var dlg = new SaveFileDialog())
             {
-                dlg.Title = "บันทึกไฟล์ GIF";
+                dlg.Title = L10n.T("บันทึกไฟล์ GIF", "Save GIF");
                 dlg.Filter = "GIF Animation (*.gif)|*.gif";
                 dlg.InitialDirectory = _outputDir;
                 dlg.FileName = string.Format("Recording_{0:yyyyMMdd_HHmmss}.gif", DateTime.Now);
@@ -685,18 +759,18 @@ namespace TeachTool
                 _btnGifRegion.Image = _gifIdleIcon;
                 _btnGifRegion.Enabled = true;
                 _btnGifFull.Enabled = true;
-                ShowStatus("ยกเลิกการบันทึก GIF");
+                ShowStatus(L10n.T("ยกเลิกการบันทึก GIF", "GIF recording cancelled"));
                 return;
             }
 
             try
             {
                 await Task.Run(() => rec.Save(savePath));
-                ShowStatus("บันทึก GIF สำเร็จ: " + Path.GetFileName(savePath));
+                ShowStatus(L10n.T("บันทึก GIF สำเร็จ: ", "GIF saved: ") + Path.GetFileName(savePath));
             }
             catch (Exception ex)
             {
-                ShowStatus("บันทึก GIF ไม่สำเร็จ: " + ex.Message);
+                ShowStatus(L10n.T("บันทึก GIF ไม่สำเร็จ: ", "GIF save failed: ") + ex.Message);
             }
             finally
             {
@@ -714,7 +788,9 @@ namespace TeachTool
             bool next = !_keyOverlay.IsKeyDisplayEnabled;
             _keyOverlay.SetEnabled(next);
             _btnKeyToggle.BackColor = next ? BtnActive : BtnNormal;
-            ShowStatus(next ? "แสดงปุ่มกดบนหน้าจอ: เปิด" : "แสดงปุ่มกดบนหน้าจอ: ปิด");
+            ShowStatus(next
+                ? L10n.T("แสดงปุ่มกดบนหน้าจอ: เปิด", "Keystroke Display: ON")
+                : L10n.T("แสดงปุ่มกดบนหน้าจอ: ปิด", "Keystroke Display: OFF"));
         }
 
         private void OpenOutputFolder()
@@ -726,7 +802,7 @@ namespace TeachTool
         {
             using (var dlg = new Form())
             {
-                dlg.Text = "ClassCanvas - คู่มือการใช้งาน";
+                dlg.Text = L10n.T("ClassCanvas - คู่มือการใช้งาน", "ClassCanvas - User Guide");
                 dlg.Icon = Icon;
                 dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
                 dlg.MaximizeBox = false;
@@ -747,16 +823,16 @@ namespace TeachTool
 
                 var entries = new[]
                 {
-                    new Tuple<AppIconType?, string, string>(AppIconType.RegionShot, "จับภาพพื้นที่", "ลากวงพื้นที่ (ปรับขนาด/ย้ายได้) และวาดเพิ่มเติมก่อนกด 'บันทึกภาพ'"),
-                    new Tuple<AppIconType?, string, string>(AppIconType.FullShot, "จับภาพทั้งหน้าจอ", "จับภาพทั้งหน้าจอ คัดลอกลง Clipboard และเลือกที่บันทึกไฟล์"),
-                    new Tuple<AppIconType?, string, string>(AppIconType.DrawToggle, "เปิด/ปิด โหมดวาดหน้าจอ", "สลับระหว่างโหมดวาดบนหน้าจอกับโหมดคลิกทะลุ (Ctrl+Shift+D)"),
-                    new Tuple<AppIconType?, string, string>(AppIconType.Freehand, "ปากกาอิสระ & รูปทรง", "วาดเส้นอิสระ สี่เหลี่ยม สามเหลี่ยม วงกลม และลูกศร"),
-                    new Tuple<AppIconType?, string, string>(AppIconType.Eraser, "ยางลบ", "คลิกหรือลากโดนเส้นใดๆ เพื่อลบวัตถุนั้นทั้งชิ้น"),
-                    new Tuple<AppIconType?, string, string>(null, "ช่องสี & ความหนาเส้น", "กดช่องสีเพื่อเปิดจานสี และกด 'บาง/กลาง/หนา' เพื่อเปลี่ยนขนาดเส้น"),
-                    new Tuple<AppIconType?, string, string>(AppIconType.Undo, "ย้อนกลับ / ทำซ้ำ / ล้าง", "Ctrl+Shift+Z ย้อนกลับ | Ctrl+Shift+Y ทำซ้ำ | ถังขยะ ล้างทั้งหมด"),
-                    new Tuple<AppIconType?, string, string>(AppIconType.GifRegion, "อัด GIF (พื้นที่ / ทั้งจอ)", "อัดหน้าจอเป็นไฟล์ GIF วนลูป กดปุ่มแดงอีกครั้งเพื่อหยุดและเลือกที่บันทึก"),
-                    new Tuple<AppIconType?, string, string>(AppIconType.KeyOsd, "โชว์ปุ่มที่กดบนหน้าจอ", "แสดงปุ่มคีย์บอร์ดและคีย์ผสมที่กดด้านล่างหน้าจอ (Ctrl+Shift+K)"),
-                    new Tuple<AppIconType?, string, string>(AppIconType.Folder, "เปิดโฟลเดอร์ไฟล์", "เปิดโฟลเดอร์ล่าสุดที่ใช้บันทึกภาพหรือไฟล์ GIF")
+                    new Tuple<AppIconType?, string, string>(AppIconType.RegionShot, L10n.T("จับภาพพื้นที่", "Region Screenshot"), L10n.T("ลากวงพื้นที่ (ปรับขนาด/ย้ายได้) และวาดเพิ่มเติมก่อนกดบันทึก", "Drag to select area (resize/move) and annotate before saving")),
+                    new Tuple<AppIconType?, string, string>(AppIconType.FullShot, L10n.T("จับภาพทั้งหน้าจอ", "Fullscreen Screenshot"), L10n.T("จับภาพทั้งหน้าจอ คัดลอกลง Clipboard และเลือกที่บันทึกไฟล์", "Capture full screen, copy to Clipboard, and save file")),
+                    new Tuple<AppIconType?, string, string>(AppIconType.DrawToggle, L10n.T("เปิด/ปิด โหมดวาดหน้าจอ", "Toggle Draw Mode"), L10n.T("สลับระหว่างโหมดวาดบนหน้าจอกับโหมดคลิกทะลุ (Ctrl+Shift+D)", "Switch between drawing on screen and click-through (Ctrl+Shift+D)")),
+                    new Tuple<AppIconType?, string, string>(AppIconType.Freehand, L10n.T("ปากกาอิสระ & รูปทรง", "Freehand & Shapes"), L10n.T("วาดเส้นอิสระ สี่เหลี่ยม สามเหลี่ยม วงกลม และลูกศร", "Draw freehand, rectangle, triangle, circle, and arrow")),
+                    new Tuple<AppIconType?, string, string>(AppIconType.Eraser, L10n.T("ยางลบ", "Eraser"), L10n.T("คลิกหรือลากโดนเส้นใดๆ เพื่อลบวัตถุนั้นทั้งชิ้น", "Click or drag across any stroke/shape to delete the whole object")),
+                    new Tuple<AppIconType?, string, string>(null, L10n.T("ช่องสี & ความหนาเส้น", "Color & Brush Size"), L10n.T("กดช่องสีเพื่อเปิดจานสี และกดจุดขนาดเพื่อเปลี่ยนความหนาเส้น", "Click color swatch for palette; click dot icon to cycle brush size")),
+                    new Tuple<AppIconType?, string, string>(AppIconType.Undo, L10n.T("ย้อนกลับ / ทำซ้ำ / ล้าง", "Undo / Redo / Clear"), L10n.T("Ctrl+Shift+Z ย้อนกลับ | Ctrl+Shift+Y ทำซ้ำ | ถังขยะ ล้างทั้งหมด", "Ctrl+Shift+Z Undo | Ctrl+Shift+Y Redo | Trash Clear All")),
+                    new Tuple<AppIconType?, string, string>(AppIconType.GifRegion, L10n.T("อัด GIF (พื้นที่ / ทั้งจอ)", "Record GIF (Region / Full)"), L10n.T("อัดหน้าจอเป็นไฟล์ GIF วนลูป กดปุ่มแดงอีกครั้งเพื่อหยุดและบันทึก", "Record looping GIF; click red button again to stop and save")),
+                    new Tuple<AppIconType?, string, string>(AppIconType.KeyOsd, L10n.T("โชว์ปุ่มที่กดบนหน้าจอ", "Keystroke Display"), L10n.T("แสดงปุ่มคีย์บอร์ดและคีย์ผสมที่กดด้านล่างหน้าจอ (Ctrl+Shift+K)", "Show pressed keys and combos at bottom of screen (Ctrl+Shift+K)")),
+                    new Tuple<AppIconType?, string, string>(AppIconType.Folder, L10n.T("เปิดโฟลเดอร์ไฟล์", "Open Output Folder"), L10n.T("เปิดโฟลเดอร์ล่าสุดที่ใช้บันทึกภาพหรือไฟล์ GIF", "Open the last folder used to save screenshots or GIFs"))
                 };
 
                 int y = 12;
@@ -808,7 +884,7 @@ namespace TeachTool
 
                 var btnOk = new Button
                 {
-                    Text = "เข้าใจแล้ว",
+                    Text = L10n.T("เข้าใจแล้ว", "OK"),
                     DialogResult = DialogResult.OK,
                     Location = new Point(210, y + 4),
                     Size = new Size(100, 32),
@@ -828,7 +904,7 @@ namespace TeachTool
         private void HideToTray()
         {
             Hide();
-            _trayIcon.ShowBalloonTip(1500, "ClassCanvas", "ย่อไว้ที่ถาดระบบแล้ว ดับเบิลคลิกไอคอนเพื่อเปิด", ToolTipIcon.Info);
+            _trayIcon.ShowBalloonTip(1500, "ClassCanvas", L10n.T("ย่อไว้ที่ถาดระบบแล้ว ดับเบิลคลิกไอคอนเพื่อเปิด", "Minimized to tray. Double-click icon to restore."), ToolTipIcon.Info);
         }
 
         private void RestoreFromTray()

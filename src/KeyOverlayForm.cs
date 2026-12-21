@@ -64,7 +64,7 @@ namespace TeachTool
             {
                 InstallHook();
                 _fadeTimer.Start();
-                PushKey("แสดงปุ่มกด: เปิด");
+                PushKey(L10n.T("แสดงปุ่มกด: เปิด", "Key Display: ON"));
             }
             else
             {

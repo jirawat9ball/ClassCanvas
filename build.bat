@@ -17,6 +17,7 @@ if not exist bin\Release mkdir bin\Release
   /r:"%WPF%\WindowsBase.dll" ^
   src\Program.cs ^
   src\AssemblyInfo.cs ^
+  src\Localization.cs ^
   src\NativeMethods.cs ^
   src\IconFactory.cs ^
   src\GifRecorder.cs ^
