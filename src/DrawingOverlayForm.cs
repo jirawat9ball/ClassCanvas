@@ -15,6 +15,7 @@ namespace TeachTool
         Triangle,
         Circle,
         Arrow,
+        Text,
         Eraser
     }
 
@@ -26,6 +27,8 @@ namespace TeachTool
         public List<Point> Points = new List<Point>();
         public Point Start;
         public Point End;
+        public string Text;
+        public float FontSize = 24f;
     }
 
     internal enum DrawActionType
@@ -152,8 +155,41 @@ namespace TeachTool
                     }
                     return false;
 
+                case DrawShapeType.Text:
+                    Rectangle trBox = NormRect(item.Start, item.End);
+                    trBox.Inflate(6, 6);
+                    return trBox.Contains(p);
+
                 default:
                     return false;
+            }
+        }
+
+        public static DrawItem HitTestText(List<DrawItem> items, Point p)
+        {
+            for (int i = items.Count - 1; i >= 0; i--)
+            {
+                if (items[i].ShapeType == DrawShapeType.Text && HitTest(items[i], p, 6f))
+                {
+                    return items[i];
+                }
+            }
+            return null;
+        }
+
+        public static void DrawText(Graphics g, DrawItem item)
+        {
+            if (string.IsNullOrEmpty(item.Text)) return;
+            float sz = item.FontSize > 0 ? item.FontSize : 24f;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            using (var font = new Font("Segoe UI", sz, FontStyle.Bold))
+            using (var brush = new SolidBrush(item.Color))
+            {
+                SizeF measured = g.MeasureString(item.Text, font);
+                item.End = new Point(
+                    item.Start.X + Math.Max(10, (int)Math.Ceiling(measured.Width)),
+                    item.Start.Y + Math.Max(10, (int)Math.Ceiling(measured.Height)));
+                g.DrawString(item.Text, font, brush, item.Start);
             }
         }
 
@@ -222,6 +258,113 @@ namespace TeachTool
         }
     }
 
+    internal sealed class TextInputPopup : Form
+    {
+        private readonly TextBox _txt;
+        private readonly Label _lblSize;
+        public string EnteredText { get { return _txt.Text; } }
+        public float SelectedFontSize { get; private set; }
+
+        public TextInputPopup(Point screenLocation, string initialText, float initialSize, Color textColor)
+        {
+            SelectedFontSize = Math.Max(12f, Math.Min(72f, initialSize));
+
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            TopMost = true;
+            ShowInTaskbar = false;
+            BackColor = Color.FromArgb(30, 32, 40);
+            ForeColor = Color.White;
+            Size = new Size(300, 96);
+
+            Rectangle wa = SystemInformation.VirtualScreen;
+            int x = Math.Max(wa.Left + 8, Math.Min(wa.Right - Width - 8, screenLocation.X));
+            int y = Math.Max(wa.Top + 8, Math.Min(wa.Bottom - Height - 8, screenLocation.Y));
+            Location = new Point(x, y);
+
+            _txt = new TextBox
+            {
+                Location = new Point(8, 8),
+                Size = new Size(284, 48),
+                Multiline = true,
+                AcceptsReturn = false,
+                BackColor = Color.FromArgb(44, 48, 60),
+                ForeColor = textColor.A == 0 ? Color.White : textColor,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+                Text = initialText ?? ""
+            };
+            _txt.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter && !e.Shift)
+                {
+                    e.SuppressKeyPress = true;
+                    DialogResult = DialogResult.OK;
+                    Close();
+                }
+                else if (e.KeyCode == Keys.Escape)
+                {
+                    DialogResult = DialogResult.Cancel;
+                    Close();
+                }
+            };
+
+            var btnDec = MakeMiniBtn("A-", 8, 62, 34, (s, e) => AdjustSize(-4f));
+            _lblSize = new Label
+            {
+                Location = new Point(45, 65),
+                Size = new Size(46, 22),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                Text = ((int)SelectedFontSize).ToString() + "pt"
+            };
+            var btnInc = MakeMiniBtn("A+", 94, 62, 34, (s, e) => AdjustSize(4f));
+
+            var btnOk = MakeMiniBtn("✓", 218, 62, 36, (s, e) => { DialogResult = DialogResult.OK; Close(); });
+            btnOk.BackColor = Color.FromArgb(0, 122, 204);
+            var btnCancel = MakeMiniBtn("✕", 258, 62, 34, (s, e) => { DialogResult = DialogResult.Cancel; Close(); });
+            btnCancel.BackColor = Color.FromArgb(140, 44, 44);
+
+            Controls.Add(_txt);
+            Controls.Add(btnDec);
+            Controls.Add(_lblSize);
+            Controls.Add(btnInc);
+            Controls.Add(btnOk);
+            Controls.Add(btnCancel);
+        }
+
+        private Button MakeMiniBtn(string text, int x, int y, int w, EventHandler onClick)
+        {
+            var b = new Button
+            {
+                Text = text,
+                Location = new Point(x, y),
+                Size = new Size(w, 26),
+                BackColor = Color.FromArgb(48, 52, 64),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            b.FlatAppearance.BorderColor = Color.FromArgb(72, 78, 94);
+            b.Click += onClick;
+            return b;
+        }
+
+        private void AdjustSize(float delta)
+        {
+            SelectedFontSize = Math.Max(12f, Math.Min(72f, SelectedFontSize + delta));
+            _lblSize.Text = ((int)SelectedFontSize).ToString() + "pt";
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            _txt.Focus();
+            _txt.SelectAll();
+        }
+    }
+
     internal sealed class DrawingOverlayForm : Form
     {
         private const int ULW_ALPHA = 0x02;
@@ -267,6 +410,8 @@ namespace TeachTool
         private readonly List<DrawAction> _undoStack = new List<DrawAction>();
         private readonly List<DrawAction> _redoStack = new List<DrawAction>();
         private DrawItem _currentItem;
+        private DrawItem _draggingTextItem;
+        private Point _textDragOffset;
         private bool _isDrawing;
         private bool _interactive;
 
@@ -375,6 +520,41 @@ namespace TeachTool
         {
             if (!_interactive || e.Button != MouseButtons.Left) return;
 
+            if (CurrentShape == DrawShapeType.Text)
+            {
+                DrawItem hit = DrawGeometry.HitTestText(_items, e.Location);
+                if (hit != null)
+                {
+                    _isDrawing = true;
+                    _draggingTextItem = hit;
+                    _textDragOffset = new Point(e.X - hit.Start.X, e.Y - hit.Start.Y);
+                    return;
+                }
+
+                float defaultSize = CurrentWidth <= 2f ? 16f : (CurrentWidth >= 8f ? 36f : 24f);
+                using (var dlg = new TextInputPopup(PointToScreen(e.Location), "", defaultSize, CurrentColor))
+                {
+                    if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.EnteredText))
+                    {
+                        var item = new DrawItem
+                        {
+                            ShapeType = DrawShapeType.Text,
+                            Color = CurrentColor,
+                            Width = CurrentWidth,
+                            Start = e.Location,
+                            End = new Point(e.Location.X + 40, e.Location.Y + 30),
+                            Text = dlg.EnteredText,
+                            FontSize = dlg.SelectedFontSize
+                        };
+                        _items.Add(item);
+                        _undoStack.Add(new DrawAction { Type = DrawActionType.Add, Item = item, Index = _items.Count - 1 });
+                        _redoStack.Clear();
+                        RedrawLayered();
+                    }
+                }
+                return;
+            }
+
             _isDrawing = true;
             if (CurrentShape == DrawShapeType.Eraser)
             {
@@ -400,9 +580,47 @@ namespace TeachTool
             RedrawLayered();
         }
 
+        protected override void OnMouseDoubleClick(MouseEventArgs e)
+        {
+            if (!_interactive || e.Button != MouseButtons.Left || CurrentShape != DrawShapeType.Text) return;
+
+            DrawItem hit = DrawGeometry.HitTestText(_items, e.Location);
+            if (hit != null)
+            {
+                using (var dlg = new TextInputPopup(PointToScreen(hit.Start), hit.Text, hit.FontSize, hit.Color))
+                {
+                    if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.EnteredText))
+                    {
+                        hit.Text = dlg.EnteredText;
+                        hit.FontSize = dlg.SelectedFontSize;
+                        hit.Color = CurrentColor;
+                        RedrawLayered();
+                    }
+                }
+            }
+            base.OnMouseDoubleClick(e);
+        }
+
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            if (!_isDrawing) return;
+            if (!_isDrawing)
+            {
+                if (_interactive && CurrentShape == DrawShapeType.Text && DrawGeometry.HitTestText(_items, e.Location) != null)
+                    Cursor = Cursors.SizeAll;
+                else
+                    Cursor = CurrentShape == DrawShapeType.Text ? Cursors.IBeam : Cursors.Cross;
+                return;
+            }
+
+            if (_draggingTextItem != null)
+            {
+                int w = _draggingTextItem.End.X - _draggingTextItem.Start.X;
+                int h = _draggingTextItem.End.Y - _draggingTextItem.Start.Y;
+                _draggingTextItem.Start = new Point(e.X - _textDragOffset.X, e.Y - _textDragOffset.Y);
+                _draggingTextItem.End = new Point(_draggingTextItem.Start.X + w, _draggingTextItem.Start.Y + h);
+                RedrawLayered();
+                return;
+            }
 
             if (CurrentShape == DrawShapeType.Eraser)
             {
@@ -434,6 +652,12 @@ namespace TeachTool
         {
             if (!_isDrawing) return;
             _isDrawing = false;
+
+            if (_draggingTextItem != null)
+            {
+                _draggingTextItem = null;
+                return;
+            }
 
             if (CurrentShape == DrawShapeType.Eraser || _currentItem == null) return;
 
@@ -523,6 +747,12 @@ namespace TeachTool
 
         private static void DrawShape(Graphics g, DrawItem item, bool interactive)
         {
+            if (item.ShapeType == DrawShapeType.Text)
+            {
+                DrawGeometry.DrawText(g, item);
+                return;
+            }
+
             if (item.ShapeType == DrawShapeType.Eraser)
             {
                 if (item.Points.Count < 2) return;

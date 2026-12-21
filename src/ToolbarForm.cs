@@ -35,6 +35,7 @@ namespace TeachTool
         private Button _btnTriangle;
         private Button _btnCircle;
         private Button _btnArrow;
+        private Button _btnText;
         private Button _btnEraser;
         private Button _btnColorSwatch;
         private Button _btnWidth;
@@ -205,6 +206,8 @@ namespace TeachTool
             _btnCircle = MakeIconButton(AppIconType.Circle, "", x, y, s, (sd, e) => SelectShape(DrawShapeType.Circle));
             x += 37;
             _btnArrow = MakeIconButton(AppIconType.Arrow, "", x, y, s, (sd, e) => SelectShape(DrawShapeType.Arrow));
+            x += 37;
+            _btnText = MakeIconButton(AppIconType.Text, "", x, y, s, (sd, e) => SelectShape(DrawShapeType.Text));
             x += 37;
             _btnEraser = MakeIconButton(AppIconType.Eraser, "", x, y, s, (sd, e) => SelectShape(DrawShapeType.Eraser));
             x += 39;
@@ -405,6 +408,7 @@ namespace TeachTool
             _toolTip.SetToolTip(_btnTriangle, L10n.T("สามเหลี่ยม", "Triangle"));
             _toolTip.SetToolTip(_btnCircle, L10n.T("วงกลม", "Circle"));
             _toolTip.SetToolTip(_btnArrow, L10n.T("ลูกศร", "Arrow"));
+            _toolTip.SetToolTip(_btnText, L10n.T("พิมพ์ข้อความ (ลากย้าย / ดับเบิลคลิกแก้ไข)", "Text Tool (drag to move / double-click to edit)"));
             _toolTip.SetToolTip(_btnEraser, L10n.T("ยางลบ (ลบทั้งวัตถุ)", "Eraser (Delete object)"));
             _toolTip.SetToolTip(_btnColorSwatch, L10n.T("เลือกสีปากกา (กดเพื่อเปิดจานสี)", "Brush Color (click to expand)"));
             _toolTip.SetToolTip(_btnWidth, L10n.T("ความหนาเส้น: ", "Brush Size: ") + GetWidthLabel(_widthIndex));
@@ -556,6 +560,7 @@ namespace TeachTool
             _btnTriangle.BackColor = s == DrawShapeType.Triangle ? BtnActive : BtnNormal;
             _btnCircle.BackColor = s == DrawShapeType.Circle ? BtnActive : BtnNormal;
             _btnArrow.BackColor = s == DrawShapeType.Arrow ? BtnActive : BtnNormal;
+            _btnText.BackColor = s == DrawShapeType.Text ? BtnActive : BtnNormal;
             _btnEraser.BackColor = s == DrawShapeType.Eraser ? BtnActive : BtnNormal;
         }
 
@@ -827,6 +832,7 @@ namespace TeachTool
                     new Tuple<AppIconType?, string, string>(AppIconType.FullShot, L10n.T("จับภาพทั้งหน้าจอ", "Fullscreen Screenshot"), L10n.T("จับภาพทั้งหน้าจอ คัดลอกลง Clipboard และเลือกที่บันทึกไฟล์", "Capture full screen, copy to Clipboard, and save file")),
                     new Tuple<AppIconType?, string, string>(AppIconType.DrawToggle, L10n.T("เปิด/ปิด โหมดวาดหน้าจอ", "Toggle Draw Mode"), L10n.T("สลับระหว่างโหมดวาดบนหน้าจอกับโหมดคลิกทะลุ (Ctrl+Shift+D)", "Switch between drawing on screen and click-through (Ctrl+Shift+D)")),
                     new Tuple<AppIconType?, string, string>(AppIconType.Freehand, L10n.T("ปากกาอิสระ & รูปทรง", "Freehand & Shapes"), L10n.T("วาดเส้นอิสระ สี่เหลี่ยม สามเหลี่ยม วงกลม และลูกศร", "Draw freehand, rectangle, triangle, circle, and arrow")),
+                    new Tuple<AppIconType?, string, string>(AppIconType.Text, L10n.T("พิมพ์ข้อความ (T)", "Text Tool (T)"), L10n.T("คลิกเพื่อพิมพ์และปรับขนาด ลากเพื่อย้าย หรือดับเบิลคลิกเพื่อแก้ไข", "Click to type & resize, drag to move, double-click to edit")),
                     new Tuple<AppIconType?, string, string>(AppIconType.Eraser, L10n.T("ยางลบ", "Eraser"), L10n.T("คลิกหรือลากโดนเส้นใดๆ เพื่อลบวัตถุนั้นทั้งชิ้น", "Click or drag across any stroke/shape to delete the whole object")),
                     new Tuple<AppIconType?, string, string>(null, L10n.T("ช่องสี & ความหนาเส้น", "Color & Brush Size"), L10n.T("กดช่องสีเพื่อเปิดจานสี และกดจุดขนาดเพื่อเปลี่ยนความหนาเส้น", "Click color swatch for palette; click dot icon to cycle brush size")),
                     new Tuple<AppIconType?, string, string>(AppIconType.Undo, L10n.T("ย้อนกลับ / ทำซ้ำ / ล้าง", "Undo / Redo / Clear"), L10n.T("Ctrl+Shift+Z ย้อนกลับ | Ctrl+Shift+Y ทำซ้ำ | ถังขยะ ล้างทั้งหมด", "Ctrl+Shift+Z Undo | Ctrl+Shift+Y Redo | Trash Clear All")),

@@ -16,6 +16,7 @@ namespace TeachTool
         Triangle,
         Circle,
         Arrow,
+        Text,
         Eraser,
         Undo,
         Redo,
@@ -109,6 +110,14 @@ namespace TeachTool
                             {
                                 pen.CustomEndCap = cap;
                                 g.DrawLine(pen, 4, 16, 16, 4);
+                            }
+                            break;
+
+                        case AppIconType.Text:
+                            using (var f = new Font("Segoe UI", 12f, FontStyle.Bold))
+                            {
+                                SizeF sz = g.MeasureString("T", f);
+                                g.DrawString("T", f, brush, (size - sz.Width) / 2f + 0.5f, (size - sz.Height) / 2f);
                             }
                             break;
 

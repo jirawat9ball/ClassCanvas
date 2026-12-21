@@ -41,6 +41,7 @@ namespace TeachTool
         private Button _btnTriangle;
         private Button _btnCircle;
         private Button _btnArrow;
+        private Button _btnText;
         private Button _btnEraser;
         private Button _btnColor;
 
@@ -58,6 +59,8 @@ namespace TeachTool
         private readonly List<DrawAction> _undoStack = new List<DrawAction>();
         private readonly List<DrawAction> _redoStack = new List<DrawAction>();
         private DrawItem _currentDrawItem;
+        private DrawItem _draggingTextItem;
+        private Point _textDragOffset;
 
         public Rectangle SelectedRegion { get; private set; }
         public Bitmap CapturedImage { get; private set; }
@@ -129,6 +132,8 @@ namespace TeachTool
                 _btnCircle = MakeBarIconButton(AppIconType.Circle, L10n.T("วงกลม", "Circle"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Circle));
                 x += 33;
                 _btnArrow = MakeBarIconButton(AppIconType.Arrow, L10n.T("ลูกศร", "Arrow"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Arrow));
+                x += 33;
+                _btnText = MakeBarIconButton(AppIconType.Text, L10n.T("พิมพ์ข้อความ (ลากย้าย / ดับเบิลคลิกแก้ไข)", "Text Tool (drag to move / double-click to edit)"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Text));
                 x += 33;
                 _btnEraser = MakeBarIconButton(AppIconType.Eraser, L10n.T("ยางลบ (ลบทั้งวัตถุ)", "Eraser (Delete object)"), x, y, s, h, Color.FromArgb(48, 52, 64), (sd, e) => SelectDrawShape(DrawShapeType.Eraser));
                 x += 35;
@@ -309,6 +314,7 @@ namespace TeachTool
             _btnTriangle.BackColor = (_drawMode && _currentShape == DrawShapeType.Triangle) ? active : normal;
             _btnCircle.BackColor = (_drawMode && _currentShape == DrawShapeType.Circle) ? active : normal;
             _btnArrow.BackColor = (_drawMode && _currentShape == DrawShapeType.Arrow) ? active : normal;
+            _btnText.BackColor = (_drawMode && _currentShape == DrawShapeType.Text) ? active : normal;
             _btnEraser.BackColor = (_drawMode && _currentShape == DrawShapeType.Eraser) ? active : normal;
         }
 
@@ -394,6 +400,43 @@ namespace TeachTool
 
             if (_allowAnnotate && _drawMode && _hasSelection)
             {
+                if (_currentShape == DrawShapeType.Text)
+                {
+                    DrawItem hit = DrawGeometry.HitTestText(_drawItems, e.Location);
+                    if (hit != null)
+                    {
+                        _dragMode = DragMode.DrawAnnotation;
+                        _draggingTextItem = hit;
+                        _textDragOffset = new Point(e.X - hit.Start.X, e.Y - hit.Start.Y);
+                        base.OnMouseDown(e);
+                        return;
+                    }
+
+                    using (var dlg = new TextInputPopup(PointToScreen(e.Location), "", 24f, _currentColor))
+                    {
+                        if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.EnteredText))
+                        {
+                            var item = new DrawItem
+                            {
+                                ShapeType = DrawShapeType.Text,
+                                Color = _currentColor,
+                                Width = _currentWidth,
+                                Start = e.Location,
+                                End = new Point(e.Location.X + 40, e.Location.Y + 30),
+                                Text = dlg.EnteredText,
+                                FontSize = dlg.SelectedFontSize
+                            };
+                            _drawItems.Add(item);
+                            _undoStack.Add(new DrawAction { Type = DrawActionType.Add, Item = item, Index = _drawItems.Count - 1 });
+                            _redoStack.Clear();
+                            RedrawAnnotationLayer();
+                            Invalidate();
+                        }
+                    }
+                    base.OnMouseDown(e);
+                    return;
+                }
+
                 _dragMode = DragMode.DrawAnnotation;
                 if (_currentShape == DrawShapeType.Eraser)
                 {
@@ -452,6 +495,18 @@ namespace TeachTool
         {
             if (_dragMode == DragMode.DrawAnnotation)
             {
+                if (_draggingTextItem != null)
+                {
+                    int w = _draggingTextItem.End.X - _draggingTextItem.Start.X;
+                    int h = _draggingTextItem.End.Y - _draggingTextItem.Start.Y;
+                    _draggingTextItem.Start = new Point(e.X - _textDragOffset.X, e.Y - _textDragOffset.Y);
+                    _draggingTextItem.End = new Point(_draggingTextItem.Start.X + w, _draggingTextItem.Start.Y + h);
+                    RedrawAnnotationLayer();
+                    Invalidate();
+                    base.OnMouseMove(e);
+                    return;
+                }
+
                 if (_currentShape == DrawShapeType.Eraser)
                 {
                     if (DrawGeometry.EraseAt(_drawItems, _undoStack, _redoStack, e.Location))
@@ -490,7 +545,12 @@ namespace TeachTool
             if (_dragMode == DragMode.None)
             {
                 if (_drawMode && _hasSelection)
-                    Cursor = Cursors.Cross;
+                {
+                    if (_currentShape == DrawShapeType.Text && DrawGeometry.HitTestText(_drawItems, e.Location) != null)
+                        Cursor = Cursors.SizeAll;
+                    else
+                        Cursor = _currentShape == DrawShapeType.Text ? Cursors.IBeam : Cursors.Cross;
+                }
                 else
                     Cursor = _hasSelection ? CursorForMode(HitTest(e.Location)) : Cursors.Cross;
                 base.OnMouseMove(e);
@@ -542,6 +602,12 @@ namespace TeachTool
             if (_dragMode == DragMode.DrawAnnotation && e.Button == MouseButtons.Left)
             {
                 _dragMode = DragMode.None;
+                if (_draggingTextItem != null)
+                {
+                    _draggingTextItem = null;
+                    base.OnMouseUp(e);
+                    return;
+                }
                 if (_currentShape == DrawShapeType.Eraser || _currentDrawItem == null)
                 {
                     base.OnMouseUp(e);
@@ -606,8 +672,37 @@ namespace TeachTool
             }
         }
 
+        protected override void OnMouseDoubleClick(MouseEventArgs e)
+        {
+            if (_allowAnnotate && _drawMode && _hasSelection && _currentShape == DrawShapeType.Text && e.Button == MouseButtons.Left)
+            {
+                DrawItem hit = DrawGeometry.HitTestText(_drawItems, e.Location);
+                if (hit != null)
+                {
+                    using (var dlg = new TextInputPopup(PointToScreen(hit.Start), hit.Text, hit.FontSize, hit.Color))
+                    {
+                        if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.EnteredText))
+                        {
+                            hit.Text = dlg.EnteredText;
+                            hit.FontSize = dlg.SelectedFontSize;
+                            hit.Color = _currentColor;
+                            RedrawAnnotationLayer();
+                            Invalidate();
+                        }
+                    }
+                }
+            }
+            base.OnMouseDoubleClick(e);
+        }
+
         private static void DrawItemOnGraphics(Graphics g, DrawItem item)
         {
+            if (item.ShapeType == DrawShapeType.Text)
+            {
+                DrawGeometry.DrawText(g, item);
+                return;
+            }
+
             if (item.ShapeType == DrawShapeType.Eraser)
             {
                 if (item.Points.Count < 2) return;
