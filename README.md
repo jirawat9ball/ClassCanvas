@@ -2,6 +2,8 @@ English | [ภาษาไทย](README.th.md)
 
 # ClassCanvas (v1.0.0)
 
+![ClassCanvas Preview](assets/preview.png)
+
 A lightweight Windows teaching & presentation utility that combines **Screenshot + Screen Annotation + GIF Recorder + Keystroke OSD** in one floating toolbar.
 
 ## Features
