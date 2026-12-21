@@ -11,7 +11,7 @@ A lightweight Windows teaching & presentation utility that combines **Screenshot
    - **Region Screenshot**: Drag to select an area (resizable with 8 handles and movable), annotate or erase on the capture before saving, automatically copy to Clipboard, and choose where to save (`.png` / `.jpg`).
    - **Fullscreen Screenshot**: Capture the entire virtual screen, copy to Clipboard, and save to file.
 2. **Screen Annotation**
-   - Supports **Freehand Pen (smooth Bezier curves)**, **Rectangle**, **Triangle**, **Circle**, **Arrow**, and **Object Eraser (deletes whole strokes/shapes)**.
+   - Supports **Freehand Pen (smooth Bezier curves)**, **Rectangle**, **Triangle**, **Circle**, **Arrow**, **Text Tool (type, resize `12pt–72pt`, drag to move, double-click to edit)**, and **Object Eraser (deletes whole strokes/shapes/text)**.
    - Expandable color palette with custom color picker and 3 brush sizes (Thin / Medium / Thick).
    - Supports **Undo**, **Redo**, and **Clear All**.
    - When Draw Mode is turned off, annotations remain visible on screen while mouse clicks pass through to underlying apps.
